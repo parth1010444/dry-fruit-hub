@@ -1,0 +1,8 @@
+"use client";
+import { FormEvent, useState } from "react";
+import { useRouter } from "next/navigation";
+export function AdminLogin() {
+  const [error, setError] = useState(""); const [loading, setLoading] = useState(false); const router = useRouter();
+  async function submit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); setLoading(true); setError(""); const form = new FormData(event.currentTarget); try { const response = await fetch("/api/auth/admin", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: form.get("email"), password: form.get("password") }) }); const body = await response.json(); if (!response.ok) throw new Error(body.error || "Sign in failed."); router.push("/admin"); router.refresh(); } catch (e) { setError(e instanceof Error ? e.message : "Sign in failed."); } finally { setLoading(false); } }
+  return <form onSubmit={submit} className="space-y-4 rounded-sm border border-ink/10 bg-white/55 p-6"><label className="block text-xs">Email<input required type="email" name="email" autoComplete="username" className="mt-2 w-full border border-ink/15 bg-cream px-3 py-3 text-sm outline-none focus:border-forest"/></label><label className="block text-xs">Password<input required type="password" name="password" autoComplete="current-password" className="mt-2 w-full border border-ink/15 bg-cream px-3 py-3 text-sm outline-none focus:border-forest"/></label>{error && <p role="alert" className="text-xs text-red-700">{error}</p>}<button disabled={loading} className="w-full bg-forest px-4 py-3 text-xs font-semibold uppercase tracking-[.12em] text-cream disabled:opacity-60">{loading ? "Signing in…" : "Sign in"}</button></form>;
+}
