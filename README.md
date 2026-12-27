@@ -4,7 +4,7 @@ A premium dry fruits storefront built with Next.js, TypeScript, Tailwind CSS, Po
 
 ## Current milestone
 
-The repository includes a database-backed product catalogue, responsive storefront, product details with per-pack pricing, browser-persisted cart, and a protected admin catalogue for adding products and adjusting visibility. Checkout, customer accounts, payments, order management, and notifications are planned follow-on phases.
+The repository includes a database-backed product catalogue, responsive storefront, product details with per-pack pricing, browser-persisted cart, a protected admin catalogue, guest checkout, and Razorpay Standard Checkout integration. Customer accounts, saved addresses, customer order history, admin fulfillment tools, refunds, and notifications remain follow-on work.
 
 ## Local setup
 
@@ -16,7 +16,15 @@ The repository includes a database-backed product catalogue, responsive storefro
 6. Add development categories/products: `npm run db:seed`.
 7. Start the site with `npm run dev`, then visit `http://localhost:3000`.
 
-The sample seed is intentionally blocked when `NODE_ENV=production`. Replace the sample catalogue with the business's own product data before launch. Product images use remote image URLs; the admin currently accepts externally hosted image URLs.
+The sample seed is intentionally blocked when `NODE_ENV=production`. Replace the sample catalogue with the business's own product data before launch. Seeded product photos are bundled under `public/products`; the admin form accepts externally hosted image URLs for additional catalogue items.
+
+The supplied product-list seed is development catalogue data: it creates the 16 listed products in the six supported sizes (100g, 250g, 500g, 1kg, 2kg, and 5kg). The image provides prices per kilogram, so each size price is calculated proportionally from that rate. Retail is shown to shoppers and both retail and wholesale prices are stored on each variant. Seed stock is set to 10 units per variant because the image did not include inventory; replace it with real stock before selling.
+
+## Checkout and Razorpay
+
+Add your Razorpay **test-mode** Key ID, Key Secret, and a webhook secret to `.env` using the `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, and `RAZORPAY_WEBHOOK_SECRET` names shown in `.env.example`, then restart the app. The server creates the payment order, recalculates prices from PostgreSQL, validates stock, and reserves stock before opening Checkout. A verified checkout response is checked with Razorpay; payment-captured webhooks are separately verified against the raw request body and deduplicated.
+
+Configure a Razorpay webhook to the public HTTPS URL ending in `/api/payments/webhook`. Subscribe to `payment.captured`, `payment.failed`, `payment.authorized`, and `order.paid`. A local `localhost` URL cannot receive Razorpay webhooks directly; use a public HTTPS tunnel for local webhook testing. Keep all three Razorpay values secret. Delivery is currently free, and the checkout stores a delivery-address snapshot on the order.
 
 ## Admin
 

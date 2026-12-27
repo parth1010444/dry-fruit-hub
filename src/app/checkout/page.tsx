@@ -1,0 +1,12 @@
+"use client";
+import Image from "next/image";
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
+import { useCart } from "@/lib/cart";
+import { CheckoutForm } from "@/components/checkout-form";
+
+export default function CheckoutPage() {
+  const { items } = useCart();
+  const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  return <main className="mx-auto min-h-[75vh] max-w-6xl px-5 py-10 md:px-10 md:py-14"><Link href="/cart" className="mb-7 inline-flex items-center gap-2 text-xs text-ink/60 hover:text-forest"><ArrowLeft size={14}/> Back to your bag</Link><div className="mb-9"><p className="mb-2 text-[10px] uppercase tracking-[.22em] text-forest">A few details and you’re done</p><h1 className="font-serif text-4xl">Checkout</h1></div>{items.length ? <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_350px]"><CheckoutForm items={items}/><aside className="h-fit rounded-sm bg-[#eeece4] p-6 lg:sticky lg:top-24"><h2 className="font-serif text-2xl">Your order</h2><div className="mt-5 divide-y divide-ink/10">{items.map((item) => <div key={item.variantId} className="flex gap-3 py-3"><div className="relative h-14 w-12 shrink-0 bg-sage"><Image src={item.image} alt="" fill sizes="48px" className="object-cover"/></div><div className="min-w-0 flex-1"><p className="truncate text-xs font-medium">{item.name}</p><p className="mt-1 text-[10px] text-ink/55">{item.variant} · Qty {item.quantity}</p></div><span className="whitespace-nowrap text-xs">₹{(item.price * item.quantity).toLocaleString("en-IN")}</span></div>)}</div><div className="mt-4 flex justify-between border-t border-ink/10 pt-4 text-sm"><span className="text-ink/60">Subtotal</span><span>₹{subtotal.toLocaleString("en-IN")}</span></div><div className="mt-3 flex justify-between text-xs"><span className="text-ink/60">Delivery</span><span className="text-forest">Free</span></div><div className="mt-5 flex justify-between border-t border-ink/10 pt-4 font-medium"><span>Total</span><span>₹{subtotal.toLocaleString("en-IN")}</span></div><p className="mt-3 text-[10px] leading-5 text-ink/50">The server checks current product prices and stock before opening secure Razorpay checkout.</p></aside></div> : <div className="border-y border-ink/10 py-16 text-center"><p className="font-serif text-2xl">Your bag is empty.</p><Link href="/products" className="mt-5 inline-block border-b border-forest pb-1 text-xs text-forest">Explore the collection</Link></div>}</main>;
+}

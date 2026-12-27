@@ -1,4 +1,8 @@
 import type { NextConfig } from "next";
 
-const nextConfig: NextConfig = { images: { remotePatterns: [{ protocol: "https", hostname: "images.unsplash.com" }] } };
+const nextConfig: NextConfig = {
+  // Keep development's hot-reload chunks separate from production build output.
+  ...(process.env.NODE_ENV === "development" ? { distDir: ".next-dev" } : {}),
+  images: { remotePatterns: [{ protocol: "https", hostname: "images.unsplash.com" }] },
+};
 export default nextConfig;

@@ -3,7 +3,7 @@ import { z } from "zod";
 import { isAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
 
-const variantSchema = z.object({ label: z.string().min(2).max(30), grams: z.number().int().positive(), price: z.number().positive(), stock: z.number().int().nonnegative() });
+const variantSchema = z.object({ label: z.string().min(2).max(30), grams: z.number().int().positive(), price: z.number().positive(), wholesalePrice: z.number().positive().optional(), stock: z.number().int().nonnegative() });
 const schema = z.object({ name: z.string().min(2).max(100), slug: z.string().min(2).max(120).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/), description: z.string().min(10).max(3000), categoryId: z.string().min(1), image: z.string().url(), origin: z.string().max(100).optional(), featured: z.boolean().default(false), variants: z.array(variantSchema).min(1).max(6) });
 
 export async function GET() {
@@ -17,7 +17,7 @@ export async function POST(request: NextRequest) {
   const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Check the product fields and variant pricing.", details: parsed.error.flatten() }, { status: 400 });
   try {
-    const product = await db.product.create({ data: { ...parsed.data, variants: { create: parsed.data.variants.map((v) => ({ ...v, price: v.price.toFixed(2) })) } }, include: { variants: true, category: true } });
+    const product = await db.product.create({ data: { ...parsed.data, variants: { create: parsed.data.variants.map((v) => ({ ...v, price: v.price.toFixed(2), wholesalePrice: v.wholesalePrice?.toFixed(2) })) } }, include: { variants: true, category: true } });
     return NextResponse.json({ product }, { status: 201 });
   } catch (error) {
     console.error("Product create failed", error);
