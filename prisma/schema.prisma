@@ -92,34 +92,39 @@ model Variant {
 }
 
 model Order {
-  id              String               @id @default(cuid())
-  orderNumber     String               @unique
-  checkoutKey     String               @unique
-  userId          String?
-  user            User?                @relation(fields: [userId], references: [id], onDelete: SetNull)
-  customerName    String
-  customerEmail   String
-  customerPhone   String
-  addressLine1    String
-  addressLine2    String?
-  landmark        String?
-  city            String
-  state           String
-  postalCode      String
-  addressType     String               @default("HOME")
-  subtotal        Decimal              @db.Decimal(10, 2)
-  deliveryFee     Decimal              @default(0) @db.Decimal(10, 2)
-  discount        Decimal              @default(0) @db.Decimal(10, 2)
-  total           Decimal              @db.Decimal(10, 2)
-  currency        String               @default("INR")
-  status          OrderStatus          @default(PENDING_PAYMENT)
-  paymentStatus   PaymentStatus        @default(PENDING)
-  razorpayOrderId String?              @unique
-  items           OrderItem[]
-  payments        Payment[]
-  statusHistory   OrderStatusHistory[]
-  createdAt       DateTime             @default(now())
-  updatedAt       DateTime             @updatedAt
+  id                String               @id @default(cuid())
+  orderNumber       String               @unique
+  checkoutKey       String               @unique
+  userId            String?
+  user              User?                @relation(fields: [userId], references: [id], onDelete: SetNull)
+  customerName      String
+  customerEmail     String
+  customerPhone     String
+  addressLine1      String
+  addressLine2      String?
+  landmark          String?
+  city              String
+  state             String
+  postalCode        String
+  addressType       String               @default("HOME")
+  subtotal          Decimal              @db.Decimal(10, 2)
+  deliveryFee       Decimal              @default(0) @db.Decimal(10, 2)
+  discount          Decimal              @default(0) @db.Decimal(10, 2)
+  total             Decimal              @db.Decimal(10, 2)
+  currency          String               @default("INR")
+  status            OrderStatus          @default(PENDING_PAYMENT)
+  paymentStatus     PaymentStatus        @default(PENDING)
+  razorpayOrderId   String?              @unique
+  estimatedDelivery DateTime?
+  courierName       String?
+  trackingNumber    String?
+  dispatchedAt      DateTime?
+  deliveredAt       DateTime?
+  items             OrderItem[]
+  payments          Payment[]
+  statusHistory     OrderStatusHistory[]
+  createdAt         DateTime             @default(now())
+  updatedAt         DateTime             @updatedAt
 
   @@index([customerEmail, createdAt])
   @@index([status, createdAt])
