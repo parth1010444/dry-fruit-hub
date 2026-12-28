@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { isAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { notifyCustomerOfOrderEvent } from "@/lib/notifications";
 
 const schema = z.object({
   status: z.enum(["PROCESSING", "PACKED", "DISPATCHED", "OUT_FOR_DELIVERY", "DELIVERED"]).optional(),
@@ -33,6 +34,16 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       } });
       return updated;
     });
+    if (status && current.userId) {
+      const deliveryDetails = status === "DISPATCHED" ? ` ${order.courierName ?? ""} tracking number: ${order.trackingNumber ?? ""}.` : "";
+      const eta = order.estimatedDelivery ? ` Estimated delivery: ${order.estimatedDelivery.toLocaleDateString("en-IN")}.` : "";
+      await notifyCustomerOfOrderEvent({ eventKey: `${order.id}:${status}`, userId: current.userId, orderId: order.id, email: current.customerEmail, phone: current.customerPhone, title: `Order ${status.replaceAll("_", " ").toLowerCase()} · ${order.orderNumber}`, body: `Your order ${order.orderNumber} is now ${status.replaceAll("_", " ").toLowerCase()}.${deliveryDetails}${eta}` });
+    }
+    const etaChanged = estimatedDelivery !== undefined && (estimatedDelivery ? current.estimatedDelivery?.getTime() !== new Date(estimatedDelivery).getTime() : current.estimatedDelivery !== null);
+    if (etaChanged && current.userId) {
+      const eta = order.estimatedDelivery?.toLocaleDateString("en-IN");
+      await notifyCustomerOfOrderEvent({ eventKey: `${order.id}:ETA:${order.estimatedDelivery?.toISOString() ?? "REMOVED"}`, userId: current.userId, orderId: order.id, email: current.customerEmail, phone: current.customerPhone, title: `Delivery estimate updated · ${order.orderNumber}`, body: eta ? `The current estimated delivery date for order ${order.orderNumber} is ${eta}.` : `The estimated delivery date for order ${order.orderNumber} has been removed.` });
+    }
     return NextResponse.json({ order: { ...order, subtotal: Number(order.subtotal), deliveryFee: Number(order.deliveryFee), discount: Number(order.discount), total: Number(order.total) } });
   } catch (error) {
     console.error("Admin order update failed", error);

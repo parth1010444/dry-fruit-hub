@@ -40,16 +40,27 @@ enum InventoryMovementType {
   ORDER_RELEASED
 }
 
+enum NotificationEmailStatus {
+  PENDING
+  SENT
+}
+
+enum NotificationSmsStatus {
+  PENDING
+  SENT
+}
+
 model User {
-  id        String    @id @default(cuid())
-  email     String    @unique
-  name      String
-  password  String?
-  role      Role      @default(CUSTOMER)
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
-  products  Product[] @relation("ProductCreator")
-  orders    Order[]
+  id            String         @id @default(cuid())
+  email         String         @unique
+  name          String
+  password      String?
+  role          Role           @default(CUSTOMER)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  products      Product[]      @relation("ProductCreator")
+  orders        Order[]
+  notifications Notification[]
 }
 
 model Category {
@@ -131,6 +142,7 @@ model Order {
   inventoryMovements InventoryMovement[]
   payments           Payment[]
   statusHistory      OrderStatusHistory[]
+  notifications      Notification[]
   createdAt          DateTime             @default(now())
   updatedAt          DateTime             @updatedAt
 
@@ -171,6 +183,29 @@ model InventoryMovement {
   @@index([variantId, createdAt])
   @@index([orderId, createdAt])
   @@index([type, createdAt])
+}
+
+model Notification {
+  id          String                  @id @default(cuid())
+  eventKey    String                  @unique
+  userId      String
+  user        User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  orderId     String?
+  order       Order?                  @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  title       String
+  body        String
+  emailStatus NotificationEmailStatus @default(PENDING)
+  emailError  String?
+  emailSentAt DateTime?
+  smsStatus   NotificationSmsStatus   @default(PENDING)
+  smsError    String?
+  smsSentAt   DateTime?
+  readAt      DateTime?
+  createdAt   DateTime                @default(now())
+
+  @@index([userId, createdAt])
+  @@index([emailStatus, createdAt])
+  @@index([smsStatus, createdAt])
 }
 
 model Payment {

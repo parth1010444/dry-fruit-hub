@@ -4,6 +4,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { razorpayClient, razorpayCredentials } from "@/lib/razorpay";
 import { getCustomer } from "@/lib/customer-auth";
+import { notifyCustomerOfOrderEvent } from "@/lib/notifications";
 
 const checkoutSchema = z.object({
   idempotencyKey: z.string().uuid(),
@@ -76,6 +77,7 @@ export async function POST(request: NextRequest) {
       db.order.update({ where: { id: order.id }, data: { razorpayOrderId: razorpayOrder.id } }),
       db.payment.create({ data: { orderId: order.id, providerOrderId: razorpayOrder.id, amount: total.toFixed(2), currency: "INR", status: "PENDING" } }),
     ]);
+    await notifyCustomerOfOrderEvent({ eventKey: `${order.id}:PLACED`, userId: order.userId!, orderId: order.id, email: order.customerEmail, phone: order.customerPhone, title: `Order received · ${order.orderNumber}`, body: `We received order ${order.orderNumber}. Complete payment to confirm it; we will update you as it moves through fulfillment.` });
     return NextResponse.json({ orderId: order.id, orderNumber, amount: totalPaise, currency: "INR", razorpayOrderId: razorpayOrder.id, keyId });
   } catch (error) {
     console.error("Razorpay order creation failed", error);
@@ -86,6 +88,7 @@ export async function POST(request: NextRequest) {
       }
       await tx.order.update({ where: { id: order.id }, data: { status: "CANCELLED", paymentStatus: "FAILED", statusHistory: { create: { previousStatus: "PENDING_PAYMENT", newStatus: "CANCELLED", updatedBy: "SYSTEM", remarks: "Payment order could not be created; reserved inventory released." } } } });
     });
+    await notifyCustomerOfOrderEvent({ eventKey: `${order.id}:PAYMENT_SETUP_FAILED`, userId: order.userId!, orderId: order.id, email: order.customerEmail, phone: order.customerPhone, title: `Payment could not start · ${order.orderNumber}`, body: `We could not start payment for order ${order.orderNumber}, so it was cancelled and the reserved items were returned to stock. Please try checkout again.` });
     return NextResponse.json({ error: "The payment service could not start. Your items were returned to stock; please try again." }, { status: 502 });
   }
 }

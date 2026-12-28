@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { verifyWebhookSignature } from "@/lib/razorpay";
 import { savePaymentAttempt } from "@/lib/payment-state";
+import { notifyCustomerOfOrderEvent } from "@/lib/notifications";
 
 type RazorpayWebhook = { event?: string; payload?: { payment?: { entity?: { id?: string; order_id?: string; amount?: number; currency?: string; status?: string; method?: string; error_code?: string | null; error_description?: string | null } }; order?: { entity?: { id?: string; amount_paid?: number; currency?: string } } } };
 
@@ -45,6 +46,10 @@ export async function POST(request: NextRequest) {
         const changed = await tx.order.updateMany({ where: { id: order.id, status: "PENDING_PAYMENT" }, data: { status: "CONFIRMED", paymentStatus: "CAPTURED" } });
         if (changed.count) await tx.orderStatusHistory.create({ data: { orderId: order.id, previousStatus: "PENDING_PAYMENT", newStatus: "CONFIRMED", updatedBy: "RAZORPAY", remarks: "Razorpay order paid webhook." } });
       });
+      const paidOrder = await db.order.findUnique({ where: { id: order.id }, select: { id: true, userId: true, customerEmail: true, customerPhone: true, orderNumber: true, status: true } });
+      if (paidOrder?.userId && paidOrder.status === "CONFIRMED") {
+        await notifyCustomerOfOrderEvent({ eventKey: `${paidOrder.id}:CONFIRMED`, userId: paidOrder.userId, orderId: paidOrder.id, email: paidOrder.customerEmail, phone: paidOrder.customerPhone, title: `Payment confirmed · ${paidOrder.orderNumber}`, body: `Your payment is confirmed and your order ${paidOrder.orderNumber} is now being prepared.` });
+      }
     }
     return NextResponse.json({ received: true });
   } catch (error) {

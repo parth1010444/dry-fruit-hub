@@ -4,7 +4,7 @@ A premium dry fruits storefront built with Next.js, TypeScript, Tailwind CSS, Po
 
 ## Current milestone
 
-The repository includes a database-backed product catalogue, responsive storefront, product details with per-pack pricing, browser-persisted cart, a protected admin catalogue, account-required checkout, Razorpay Standard Checkout integration, guest order lookup, admin fulfillment and inventory management, and customer accounts with order history. Saved addresses, refunds, customer notifications, and automatic cleanup of abandoned payment reservations remain follow-on work.
+The repository includes a database-backed product catalogue, responsive storefront, product details with per-pack pricing, browser-persisted cart, a protected admin catalogue, account-required checkout, Razorpay Standard Checkout integration, guest order lookup, admin fulfillment and inventory management, customer accounts with order history, and in-account, email, and SMS order notifications. Saved addresses, refunds, WhatsApp notifications, and automatic cleanup of abandoned payment reservations remain follow-on work.
 
 ## Local setup
 
@@ -31,6 +31,10 @@ Configure a Razorpay webhook to the public HTTPS URL ending in `/api/payments/we
 Open `/admin` and sign in with the single configured `ADMIN_EMAIL` and `ADMIN_PASSWORD`. Admin access is not granted through customer accounts or customer email addresses; there is no admin registration flow. Customer and admin sessions are separate and mutually exclusive in a browser. The admin session is an HTTP-only, same-site cookie signed with `SESSION_SECRET`, expires after 12 hours, and is checked on server-side admin routes. Keep these values private and set a unique session secret in every environment.
 
 Open `/admin/inventory` to update stock by product pack size. Each manual adjustment requires a reason and is recorded in the inventory movement ledger. Checkout reservations are recorded as negative movements; stock is returned if Razorpay order creation fails.
+
+## Order notifications
+
+Customers see order placement, payment, fulfillment, and delivery estimate updates in their account. To send matching emails, configure `RESEND_API_KEY` and a verified sender in `NOTIFICATION_FROM_EMAIL`. To send transactional SMS, configure `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, and either `TWILIO_FROM_NUMBER` or `TWILIO_MESSAGING_SERVICE_SID`. Email and SMS are attempted when a notification is created. If delivery is temporarily unavailable, pending messages can be retried with `POST /api/notifications/process` using `Authorization: Bearer $NOTIFICATION_CRON_SECRET`; configure a scheduler to call this endpoint periodically in production. Set a unique `NOTIFICATION_CRON_SECRET` of at least 32 characters. Twilio trial accounts can only send to verified recipient numbers.
 
 ## Customer accounts and orders
 

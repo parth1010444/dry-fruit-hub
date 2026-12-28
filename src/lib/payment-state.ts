@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { PaymentStatus } from "@prisma/client";
+import { notifyCustomerOfOrderEvent } from "@/lib/notifications";
 
 export async function savePaymentAttempt(input: { orderId: string; providerOrderId: string; providerPaymentId: string; status: PaymentStatus; amount: string; currency: string; method?: string | null; errorCode?: string | null; errorDescription?: string | null }) {
   await db.$transaction(async (tx) => {
@@ -18,4 +19,15 @@ export async function savePaymentAttempt(input: { orderId: string; providerOrder
       await tx.order.update({ where: { id: input.orderId }, data: { paymentStatus: "AUTHORIZED" } });
     }
   });
+  if (input.status === "CAPTURED") {
+    const order = await db.order.findUnique({ where: { id: input.orderId }, select: { id: true, userId: true, customerEmail: true, customerPhone: true, orderNumber: true, status: true } });
+    if (order?.userId && order.status === "CONFIRMED") {
+      await notifyCustomerOfOrderEvent({ eventKey: `${order.id}:CONFIRMED`, userId: order.userId, orderId: order.id, email: order.customerEmail, phone: order.customerPhone, title: `Payment confirmed · ${order.orderNumber}`, body: `Your payment is confirmed and your order ${order.orderNumber} is now being prepared.` });
+    }
+  } else if (input.status === "FAILED") {
+    const order = await db.order.findUnique({ where: { id: input.orderId }, select: { id: true, userId: true, customerEmail: true, customerPhone: true, orderNumber: true } });
+    if (order?.userId) {
+      await notifyCustomerOfOrderEvent({ eventKey: `${order.id}:PAYMENT_FAILED:${input.providerPaymentId}`, userId: order.userId, orderId: order.id, email: order.customerEmail, phone: order.customerPhone, title: `Payment not completed · ${order.orderNumber}`, body: `The payment for order ${order.orderNumber} did not complete. You can try checkout again from your bag.` });
+    }
+  }
 }
