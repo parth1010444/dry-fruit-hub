@@ -1,11 +1,14 @@
 "use client";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { ShoppingBag, Sprout } from "lucide-react";
 import { useCart } from "@/lib/cart";
 
 export function SiteHeader() {
+  const pathname = usePathname();
   const { items } = useCart();
   const count = items.reduce((sum, item) => sum + item.quantity, 0);
+  if (pathname.startsWith("/admin")) return null;
   return <header className="sticky top-0 z-30 border-b border-ink/10 bg-cream/95 backdrop-blur">
     <div className="mx-auto flex h-[76px] max-w-7xl items-center justify-between px-5 md:px-10">
       <Link href="/" className="flex items-center gap-2.5"><span className="grid h-9 w-9 place-items-center rounded-full bg-forest text-cream"><Sprout size={19}/></span><span className="text-xl font-semibold tracking-[.18em]">SAANJH</span></Link>

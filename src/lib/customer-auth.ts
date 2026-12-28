@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 
 const scrypt = promisify(scryptCallback);
 const COOKIE = "dfh_customer";
+const ADMIN_COOKIE = "dfh_admin";
 const MAX_AGE = 14 * 24 * 60 * 60;
 
 function sign(value: string) {
@@ -34,13 +35,17 @@ export async function verifyPassword(password: string, saved: string | null) {
 
 export async function createCustomerSession(userId: string) {
   const value = `${userId}.${Date.now()}`;
-  (await cookies()).set(COOKIE, `${value}.${sign(value)}`, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: MAX_AGE });
+  const jar = await cookies();
+  jar.delete(ADMIN_COOKIE);
+  jar.set(COOKIE, `${value}.${sign(value)}`, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: MAX_AGE });
 }
 
 export async function clearCustomerSession() { (await cookies()).delete(COOKIE); }
 
 export async function getCustomer() {
-  const value = (await cookies()).get(COOKIE)?.value;
+  const jar = await cookies();
+  if (jar.get(ADMIN_COOKIE)?.value) return null;
+  const value = jar.get(COOKIE)?.value;
   if (!value) return null;
   const lastDot = value.lastIndexOf(".");
   const valueEnd = value.lastIndexOf(".", lastDot - 1);

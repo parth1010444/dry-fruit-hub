@@ -28,7 +28,7 @@ Configure a Razorpay webhook to the public HTTPS URL ending in `/api/payments/we
 
 ## Admin
 
-Open `/admin` and sign in with the configured `ADMIN_EMAIL` and `ADMIN_PASSWORD`. The session is an HTTP-only, same-site cookie signed with `SESSION_SECRET`, expires after 12 hours, and is checked on server-side admin routes. Keep these values private and set a unique session secret in every environment.
+Open `/admin` and sign in with the single configured `ADMIN_EMAIL` and `ADMIN_PASSWORD`. Admin access is not granted through customer accounts or customer email addresses; there is no admin registration flow. Customer and admin sessions are separate and mutually exclusive in a browser. The admin session is an HTTP-only, same-site cookie signed with `SESSION_SECRET`, expires after 12 hours, and is checked on server-side admin routes. Keep these values private and set a unique session secret in every environment.
 
 ## Customer accounts and orders
 
