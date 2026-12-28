@@ -50,7 +50,7 @@ export async function POST(request: NextRequest) {
         const reserved = await tx.variant.updateMany({ where: { id: variantId, active: true, stock: { gte: quantity } }, data: { stock: { decrement: quantity } } });
         if (!reserved.count) throw new Error("STOCK_CHANGED");
       }
-      return tx.order.create({ data: {
+      const created = await tx.order.create({ data: {
         orderNumber, checkoutKey: parsed.data.idempotencyKey, userId: signedInCustomer.id,
         customerName: parsed.data.customer.name, customerEmail: parsed.data.customer.email.toLowerCase(), customerPhone: parsed.data.customer.phone,
         addressLine1: parsed.data.address.line1, addressLine2: parsed.data.address.line2 || null, landmark: parsed.data.address.landmark || null,
@@ -59,6 +59,8 @@ export async function POST(request: NextRequest) {
         items: { create: [...merged].map(([variantId, quantity]) => { const v = byId.get(variantId)!; const unitPaise = paise(Number(v.price)); return { productId: v.product.id, variantId, productName: v.product.name, variantLabel: v.label, grams: v.grams, quantity, unitPrice: (unitPaise / 100).toFixed(2), lineTotal: ((unitPaise * quantity) / 100).toFixed(2) }; }) },
         statusHistory: { create: { previousStatus: null, newStatus: "PENDING_PAYMENT", updatedBy: "SYSTEM", remarks: "Checkout started; inventory reserved." } },
       }, include: { items: true } });
+      await tx.inventoryMovement.createMany({ data: [...merged].map(([variantId, quantity]) => ({ variantId, orderId: created.id, type: "ORDER_RESERVED", delta: -quantity, reason: "Reserved for checkout payment.", updatedBy: "SYSTEM" })) });
+      return created;
     });
   } catch (error) {
     if (error instanceof Error && error.message === "STOCK_CHANGED") return NextResponse.json({ error: "Stock changed while checking out. Refresh your bag and try again." }, { status: 409 });
@@ -78,7 +80,10 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error("Razorpay order creation failed", error);
     await db.$transaction(async (tx) => {
-      for (const line of order.items) if (line.variantId) await tx.variant.update({ where: { id: line.variantId }, data: { stock: { increment: line.quantity } } });
+      for (const line of order.items) if (line.variantId) {
+        await tx.variant.update({ where: { id: line.variantId }, data: { stock: { increment: line.quantity } } });
+        await tx.inventoryMovement.create({ data: { variantId: line.variantId, orderId: order.id, type: "ORDER_RELEASED", delta: line.quantity, reason: "Razorpay order creation failed; reservation released.", updatedBy: "SYSTEM" } });
+      }
       await tx.order.update({ where: { id: order.id }, data: { status: "CANCELLED", paymentStatus: "FAILED", statusHistory: { create: { previousStatus: "PENDING_PAYMENT", newStatus: "CANCELLED", updatedBy: "SYSTEM", remarks: "Payment order could not be created; reserved inventory released." } } } });
     });
     return NextResponse.json({ error: "The payment service could not start. Your items were returned to stock; please try again." }, { status: 502 });

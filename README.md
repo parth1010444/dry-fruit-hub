@@ -4,7 +4,7 @@ A premium dry fruits storefront built with Next.js, TypeScript, Tailwind CSS, Po
 
 ## Current milestone
 
-The repository includes a database-backed product catalogue, responsive storefront, product details with per-pack pricing, browser-persisted cart, a protected admin catalogue, account-required checkout, Razorpay Standard Checkout integration, guest order lookup, admin fulfillment management, and customer accounts with order history. Saved addresses, refunds, customer notifications, and inventory movement history remain follow-on work.
+The repository includes a database-backed product catalogue, responsive storefront, product details with per-pack pricing, browser-persisted cart, a protected admin catalogue, account-required checkout, Razorpay Standard Checkout integration, guest order lookup, admin fulfillment and inventory management, and customer accounts with order history. Saved addresses, refunds, customer notifications, and automatic cleanup of abandoned payment reservations remain follow-on work.
 
 ## Local setup
 
@@ -29,6 +29,8 @@ Configure a Razorpay webhook to the public HTTPS URL ending in `/api/payments/we
 ## Admin
 
 Open `/admin` and sign in with the single configured `ADMIN_EMAIL` and `ADMIN_PASSWORD`. Admin access is not granted through customer accounts or customer email addresses; there is no admin registration flow. Customer and admin sessions are separate and mutually exclusive in a browser. The admin session is an HTTP-only, same-site cookie signed with `SESSION_SECRET`, expires after 12 hours, and is checked on server-side admin routes. Keep these values private and set a unique session secret in every environment.
+
+Open `/admin/inventory` to update stock by product pack size. Each manual adjustment requires a reason and is recorded in the inventory movement ledger. Checkout reservations are recorded as negative movements; stock is returned if Razorpay order creation fails.
 
 ## Customer accounts and orders
 

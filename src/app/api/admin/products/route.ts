@@ -17,7 +17,12 @@ export async function POST(request: NextRequest) {
   const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Check the product fields and variant pricing.", details: parsed.error.flatten() }, { status: 400 });
   try {
-    const product = await db.product.create({ data: { ...parsed.data, variants: { create: parsed.data.variants.map((v) => ({ ...v, price: v.price.toFixed(2), wholesalePrice: v.wholesalePrice?.toFixed(2) })) } }, include: { variants: true, category: true } });
+    const product = await db.$transaction(async (tx) => {
+      const created = await tx.product.create({ data: { ...parsed.data, variants: { create: parsed.data.variants.map((v) => ({ ...v, price: v.price.toFixed(2), wholesalePrice: v.wholesalePrice?.toFixed(2) })) } }, include: { variants: true, category: true } });
+      const openingStock = created.variants.filter((variant) => variant.stock > 0);
+      if (openingStock.length) await tx.inventoryMovement.createMany({ data: openingStock.map((variant) => ({ variantId: variant.id, type: "MANUAL_ADJUSTMENT", delta: variant.stock, reason: "Opening stock set when product was created.", updatedBy: "ADMIN" })) });
+      return created;
+    });
     return NextResponse.json({ product }, { status: 201 });
   } catch (error) {
     console.error("Product create failed", error);
