@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { razorpayClient, razorpayCredentials } from "@/lib/razorpay";
+import { getCustomer } from "@/lib/customer-auth";
 
 const checkoutSchema = z.object({
   idempotencyKey: z.string().uuid(),
@@ -16,6 +17,10 @@ const paise = (value: number) => Math.round(value * 100);
 export async function POST(request: NextRequest) {
   const parsed = checkoutSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Check your contact, delivery address, and cart details.", details: parsed.error.flatten() }, { status: 400 });
+
+  const signedInCustomer = await getCustomer();
+  if (!signedInCustomer) return NextResponse.json({ error: "Sign in or create an account before checkout." }, { status: 401 });
+  if (signedInCustomer.email !== parsed.data.customer.email.toLowerCase()) return NextResponse.json({ error: "Checkout email must match your signed-in account." }, { status: 403 });
 
   let keyId: string;
   try { ({ keyId } = razorpayCredentials()); }
@@ -46,7 +51,7 @@ export async function POST(request: NextRequest) {
         if (!reserved.count) throw new Error("STOCK_CHANGED");
       }
       return tx.order.create({ data: {
-        orderNumber, checkoutKey: parsed.data.idempotencyKey,
+        orderNumber, checkoutKey: parsed.data.idempotencyKey, userId: signedInCustomer.id,
         customerName: parsed.data.customer.name, customerEmail: parsed.data.customer.email.toLowerCase(), customerPhone: parsed.data.customer.phone,
         addressLine1: parsed.data.address.line1, addressLine2: parsed.data.address.line2 || null, landmark: parsed.data.address.landmark || null,
         city: parsed.data.address.city, state: parsed.data.address.state, postalCode: parsed.data.address.postalCode, addressType: parsed.data.address.type,

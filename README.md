@@ -4,7 +4,7 @@ A premium dry fruits storefront built with Next.js, TypeScript, Tailwind CSS, Po
 
 ## Current milestone
 
-The repository includes a database-backed product catalogue, responsive storefront, product details with per-pack pricing, browser-persisted cart, a protected admin catalogue, guest checkout, and Razorpay Standard Checkout integration. Customer accounts, saved addresses, customer order history, admin fulfillment tools, refunds, and notifications remain follow-on work.
+The repository includes a database-backed product catalogue, responsive storefront, product details with per-pack pricing, browser-persisted cart, a protected admin catalogue, account-required checkout, Razorpay Standard Checkout integration, guest order lookup, admin fulfillment management, and customer accounts with order history. Saved addresses, refunds, customer notifications, and inventory movement history remain follow-on work.
 
 ## Local setup
 
@@ -22,7 +22,7 @@ The supplied product-list seed is development catalogue data: it creates the 16 
 
 ## Checkout and Razorpay
 
-Add your Razorpay **test-mode** Key ID, Key Secret, and a webhook secret to `.env` using the `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, and `RAZORPAY_WEBHOOK_SECRET` names shown in `.env.example`, then restart the app. The server creates the payment order, recalculates prices from PostgreSQL, validates stock, and reserves stock before opening Checkout. A verified checkout response is checked with Razorpay; payment-captured webhooks are separately verified against the raw request body and deduplicated.
+Add your Razorpay **test-mode** Key ID, Key Secret, and a webhook secret to `.env` using the `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, and `RAZORPAY_WEBHOOK_SECRET` names shown in `.env.example`, then restart the app. The server creates the payment order, recalculates prices from PostgreSQL, validates stock, and reserves stock before opening Checkout. A verified checkout response is checked with Razorpay; payment-captured webhooks are separately verified against the raw request body and deduplicated. Never commit actual `.env` values.
 
 Configure a Razorpay webhook to the public HTTPS URL ending in `/api/payments/webhook`. Subscribe to `payment.captured`, `payment.failed`, `payment.authorized`, and `order.paid`. A local `localhost` URL cannot receive Razorpay webhooks directly; use a public HTTPS tunnel for local webhook testing. Keep all three Razorpay values secret. Delivery is currently free, and the checkout stores a delivery-address snapshot on the order.
 
@@ -30,6 +30,12 @@ Configure a Razorpay webhook to the public HTTPS URL ending in `/api/payments/we
 
 Open `/admin` and sign in with the configured `ADMIN_EMAIL` and `ADMIN_PASSWORD`. The session is an HTTP-only, same-site cookie signed with `SESSION_SECRET`, expires after 12 hours, and is checked on server-side admin routes. Keep these values private and set a unique session secret in every environment.
 
+## Customer accounts and orders
+
+Open `/account` to register with an email and a password of at least 10 characters, sign in to an existing customer account, or continue with Google. Google sign-in requires an OAuth client ID and secret. Add `http://localhost:3000/api/auth/google/callback` as an authorized redirect URI for local development, and set `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, and `AUTH_GOOGLE_REDIRECT_URI` in `.env`. For deployment, register the production callback URL separately and set that URL in the production environment.
+
+Passwords are stored as scrypt hashes and customer sessions use a signed, HTTP-only cookie. Checkout requires an authenticated account, and the checkout email must match the signed-in account. Signed-in orders appear at `/account`; guest order lookup remains available from `/orders` for orders placed before this requirement.
+
 ## Data model
 
-`Product` belongs to a `Category`; each product has `Variant` rows with a weight in grams, independent INR price, and stock count. The database stores prices as PostgreSQL decimals. The browser cart stores only a shopping convenience snapshot; any future checkout must reload variants and prices from PostgreSQL and calculate the payable amount on the server.
+`Product` belongs to a `Category`; each product has `Variant` rows with a weight in grams, independent INR price, and stock count. The database stores prices as PostgreSQL decimals. The browser cart stores only a shopping convenience snapshot; checkout reloads variants and prices from PostgreSQL and calculates the payable amount on the server.
