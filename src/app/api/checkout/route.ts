@@ -5,7 +5,7 @@ import { db } from "@/lib/db";
 import { razorpayClient, razorpayCredentials } from "@/lib/razorpay";
 import { getCustomer } from "@/lib/customer-auth";
 import { notifyCustomerOfOrderEvent } from "@/lib/notifications";
-import { calculateSubtotalPaise, hasQuantityOverLimit, mergeCheckoutLines } from "@/lib/checkout-domain";
+import { calculateSubtotalPaise, hasQuantityOverLimit, isPaymentAmountValid, mergeCheckoutLines } from "@/lib/checkout-domain";
 
 const checkoutSchema = z.object({
   idempotencyKey: z.string().uuid(),
@@ -42,6 +42,7 @@ export async function POST(request: NextRequest) {
   for (const [id, quantity] of merged) if ((byId.get(id)?.stock ?? 0) < quantity) return NextResponse.json({ error: `${byId.get(id)?.product.name ?? "A product"} does not have enough stock for that quantity.` }, { status: 409 });
 
   const totalPaise = calculateSubtotalPaise([...merged].map(([variantId, quantity]) => ({ variantId, quantity })), (variantId) => Number(byId.get(variantId)!.price));
+  if (!isPaymentAmountValid(totalPaise)) return NextResponse.json({ error: "The order total must be at least ₹1.00 for online payment." }, { status: 400 });
   const total = totalPaise / 100;
   const orderNumber = `SAA-${randomUUID().replaceAll("-", "").slice(0, 16).toUpperCase()}`;
   let order;

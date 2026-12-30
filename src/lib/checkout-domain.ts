@@ -13,3 +13,7 @@ export function hasQuantityOverLimit(lines: Map<string, number>, limit = 20) {
 export function calculateSubtotalPaise(lines: CheckoutLine[], getUnitPrice: (variantId: string) => number) {
   return lines.reduce((sum, line) => sum + Math.round(getUnitPrice(line.variantId) * 100) * line.quantity, 0);
 }
+
+export function isPaymentAmountValid(amountPaise: number, minimumPaise = 100) {
+  return Number.isInteger(amountPaise) && amountPaise >= minimumPaise;
+}

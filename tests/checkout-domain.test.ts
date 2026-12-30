@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { calculateSubtotalPaise, hasQuantityOverLimit, mergeCheckoutLines } from "../src/lib/checkout-domain";
+import { calculateSubtotalPaise, hasQuantityOverLimit, isPaymentAmountValid, mergeCheckoutLines } from "../src/lib/checkout-domain";
 
 test("merges repeated pack sizes before checkout", () => {
   const merged = mergeCheckoutLines([{ variantId: "almond-100g", quantity: 2 }, { variantId: "walnut-250g", quantity: 1 }, { variantId: "almond-100g", quantity: 3 }]);
@@ -15,4 +15,10 @@ test("enforces the per-pack checkout limit after merging", () => {
 test("calculates server totals as integer paise", () => {
   const total = calculateSubtotalPaise([{ variantId: "almond-100g", quantity: 3 }, { variantId: "dates-250g", quantity: 2 }], (variantId) => variantId === "almond-100g" ? 123.45 : 275);
   assert.equal(total, 92035);
+});
+
+test("enforces Razorpay's one-rupee payment minimum", () => {
+  assert.equal(isPaymentAmountValid(99), false);
+  assert.equal(isPaymentAmountValid(100), true);
+  assert.equal(isPaymentAmountValid(100.5), false);
 });
