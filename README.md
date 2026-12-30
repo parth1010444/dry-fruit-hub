@@ -34,7 +34,7 @@ Open `/admin/inventory` to update stock by product pack size. Each manual adjust
 
 ## Order notifications
 
-Customers see order placement, payment, fulfillment, and delivery estimate updates in their account. To send matching emails, configure `RESEND_API_KEY` and a verified sender in `NOTIFICATION_FROM_EMAIL`. To send transactional SMS, configure `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, and either `TWILIO_FROM_NUMBER` or `TWILIO_MESSAGING_SERVICE_SID`. Email and SMS are attempted when a notification is created. If delivery is temporarily unavailable, pending messages can be retried with `POST /api/notifications/process` using `Authorization: Bearer $NOTIFICATION_CRON_SECRET`; configure a scheduler to call this endpoint periodically in production. Set a unique `NOTIFICATION_CRON_SECRET` of at least 32 characters. Twilio trial accounts can only send to verified recipient numbers.
+Customers see order placement, payment, fulfillment, and delivery estimate updates in their account. To send matching emails, configure `RESEND_API_KEY` and a verified sender in `NOTIFICATION_FROM_EMAIL`. To send transactional SMS, configure `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, and either `TWILIO_FROM_NUMBER` or `TWILIO_MESSAGING_SERVICE_SID`. Email and SMS are attempted when a notification is created. If delivery is temporarily unavailable, pending messages can be retried with `POST /api/notifications/process` using `Authorization: Bearer $NOTIFICATION_CRON_SECRET`. For Vercel's scheduled request, set `CRON_SECRET`; Twilio trial accounts can only send to verified recipient numbers.
 
 ## Customer accounts and orders
 
@@ -45,3 +45,5 @@ Passwords are stored as scrypt hashes and customer sessions use a signed, HTTP-o
 ## Data model
 
 `Product` belongs to a `Category`; each product has `Variant` rows with a weight in grams, independent INR price, and stock count. The database stores prices as PostgreSQL decimals. The browser cart stores only a shopping convenience snapshot; checkout reloads variants and prices from PostgreSQL and calculates the payable amount on the server.
+
+See [DEPLOYMENT.md](DEPLOYMENT.md) for Vercel environment setup, migration rollout, and release smoke checks. GitHub Actions runs the unit tests, lint, type check, and production build on pushes and pull requests to `main`.

@@ -2,13 +2,18 @@
   "name": "dry-fruit-hub",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": "22.x"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint src prisma --ext .ts,.tsx",
+    "test": "node --import tsx --test --test-concurrency=1 tests/*.test.ts",
     "db:generate": "prisma generate",
     "db:push": "prisma db push",
+    "db:migrate:deploy": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts"
   },
   "dependencies": {

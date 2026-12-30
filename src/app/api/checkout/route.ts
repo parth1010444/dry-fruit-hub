@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { razorpayClient, razorpayCredentials } from "@/lib/razorpay";
 import { getCustomer } from "@/lib/customer-auth";
 import { notifyCustomerOfOrderEvent } from "@/lib/notifications";
+import { calculateSubtotalPaise, hasQuantityOverLimit, mergeCheckoutLines } from "@/lib/checkout-domain";
 
 const checkoutSchema = z.object({
   idempotencyKey: z.string().uuid(),
@@ -27,9 +28,8 @@ export async function POST(request: NextRequest) {
   try { ({ keyId } = razorpayCredentials()); }
   catch { return NextResponse.json({ error: "Online payment is not configured yet. Add Razorpay test keys to .env and restart the server." }, { status: 503 }); }
 
-  const merged = new Map<string, number>();
-  for (const line of parsed.data.items) merged.set(line.variantId, (merged.get(line.variantId) ?? 0) + line.quantity);
-  if ([...merged.values()].some((quantity) => quantity > 20)) return NextResponse.json({ error: "You can order at most 20 of each pack size." }, { status: 400 });
+  const merged = mergeCheckoutLines(parsed.data.items);
+  if (hasQuantityOverLimit(merged)) return NextResponse.json({ error: "You can order at most 20 of each pack size." }, { status: 400 });
 
   const existing = await db.order.findUnique({ where: { checkoutKey: parsed.data.idempotencyKey } });
   if (existing?.razorpayOrderId) return NextResponse.json({ orderId: existing.id, orderNumber: existing.orderNumber, amount: paise(Number(existing.total)), currency: existing.currency, razorpayOrderId: existing.razorpayOrderId, keyId });
@@ -41,7 +41,7 @@ export async function POST(request: NextRequest) {
   const byId = new Map(variants.map((variant) => [variant.id, variant]));
   for (const [id, quantity] of merged) if ((byId.get(id)?.stock ?? 0) < quantity) return NextResponse.json({ error: `${byId.get(id)?.product.name ?? "A product"} does not have enough stock for that quantity.` }, { status: 409 });
 
-  const totalPaise = [...merged].reduce((sum, [id, quantity]) => sum + paise(Number(byId.get(id)!.price)) * quantity, 0);
+  const totalPaise = calculateSubtotalPaise([...merged].map(([variantId, quantity]) => ({ variantId, quantity })), (variantId) => Number(byId.get(variantId)!.price));
   const total = totalPaise / 100;
   const orderNumber = `SAA-${randomUUID().replaceAll("-", "").slice(0, 16).toUpperCase()}`;
   let order;
