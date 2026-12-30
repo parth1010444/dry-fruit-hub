@@ -85,8 +85,8 @@ model Product {
   image       String
   featured    Boolean     @default(false)
   active      Boolean     @default(true)
-  categoryId  String
-  category    Category    @relation(fields: [categoryId], references: [id])
+  categoryId  String?
+  category    Category?   @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   variants    Variant[]
   orderItems  OrderItem[]
   createdById String?
